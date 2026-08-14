@@ -65,9 +65,7 @@ struct OnboardingFlow: View {
                         .padding(.top, DS.Space.s2)
                 }
 
-                footerRow(step: 1, secondary: "CONTINUE AS GUEST") {
-                    auth.continueAsGuest(); advance()
-                }
+                footerRow(step: 1)
             }
         }
     }
@@ -184,13 +182,15 @@ struct OnboardingFlow: View {
         }.buttonStyle(.plain)
     }
 
-    private func footerRow(step: Int, secondary: String, action: @escaping () -> Void) -> some View {
+    private func footerRow(step: Int, secondary: String? = nil, action: (() -> Void)? = nil) -> some View {
         HStack {
             Kicker(text: "Step \(step) of 3", color: white40, size: 10, tracking: 1.4)
             Spacer()
-            Button(action: action) {
-                Text(secondary.uppercased()).font(Typeface.body(10)).tracking(1.4).foregroundStyle(white40)
-            }.buttonStyle(.plain)
+            if let secondary, let action {
+                Button(action: action) {
+                    Text(secondary.uppercased()).font(Typeface.body(10)).tracking(1.4).foregroundStyle(white40)
+                }.buttonStyle(.plain)
+            }
         }
         .padding(.top, DS.Space.s4)
     }
