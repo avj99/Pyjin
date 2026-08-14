@@ -226,10 +226,12 @@ struct InFlightRow: View {
             HStack {
                 Text(prefixLabel).font(Typeface.heading(20, weight: .medium)).foregroundStyle(DS.Palette.text)
                 Spacer()
-                HStack(spacing: 5) {
-                    Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(etaColor)
-                    Text(letter.etaText(compressed: user.deliveryCompressed))
-                        .font(Typeface.body(12)).monospacedDigit().foregroundStyle(etaColor)
+                if !isDelivered {
+                    HStack(spacing: 5) {
+                        Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(etaColor)
+                        Text(letter.etaText(compressed: user.deliveryCompressed))
+                            .font(Typeface.body(12)).monospacedDigit().foregroundStyle(etaColor)
+                    }
                 }
             }
             Kicker(text: "\(UserStore.loftCityShort) → \(letter.correspondentCity) · \(FlightMath.kmText(letter.distanceKm))",
@@ -237,8 +239,18 @@ struct InFlightRow: View {
             if letter.isHeld, let reason = letter.heldReason {
                 Text(reason).font(Typeface.body(11)).italic().foregroundStyle(DS.Palette.accent700)
             }
-            ProgressLine(progress: letter.progress())
-                .frame(height: 22)
+            if isDelivered {
+                // Flight is done — drop the progress bar, mark it delivered with the time it landed.
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 11)).foregroundStyle(DS.Palette.accent700)
+                    Text("Delivered · \(deliveredStamp)")
+                        .font(Typeface.body(12)).monospacedDigit().foregroundStyle(DS.Palette.accent700)
+                }
+                .frame(height: 22, alignment: .leading)
+            } else {
+                ProgressLine(progress: letter.progress())
+                    .frame(height: 22)
+            }
         }
         .padding(.top, DS.Space.s4).padding(.bottom, 22)
     }
@@ -247,6 +259,17 @@ struct InFlightRow: View {
         letter.direction == .outgoing ? "To \(letter.correspondentName.firstName)" : "From \(letter.correspondentName.firstName)"
     }
     private var etaColor: Color { letter.isHeld ? DS.Palette.neutral600 : DS.Palette.accent700 }
+
+    /// A held (grounded) flight is frozen and never counts as delivered.
+    private var isDelivered: Bool { !letter.isHeld && letter.progress() >= 1 }
+
+    /// The moment it arrived — the due time — formatted like "13 Aug, 14:32".
+    private var deliveredStamp: String {
+        guard let due = letter.dueAt else { return "" }
+        let f = DateFormatter()
+        f.dateFormat = "d MMM, HH:mm"
+        return f.string(from: due)
+    }
 }
 
 /// A mailbox group with a tappable header that expands or compresses its rows.
